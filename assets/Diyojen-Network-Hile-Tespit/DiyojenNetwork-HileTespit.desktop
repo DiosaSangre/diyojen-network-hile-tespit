@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Diyojen Network Hile Tespit
+Comment=Minecraft 1.21.11 (Fabric/Forge/NeoForge) 3 Fazli AAC Hile Tarayicisi
+Exec=/home/ertu/Masaüstü/Diyojen-Network-Hile-Tespit/DiyojenNetwork-HileTespit-linux-amd64
+Icon=/home/ertu/Masaüstü/Diyojen-Network-Hile-Tespit/logo.png
+Terminal=false
+Categories=Utility;Security;

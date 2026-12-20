@@ -1,0 +1,2 @@
+3531eeec4346b4f6569f74b0f4de4f976b6e67d873ca3dfe446cce4ec0077052  DiyojenNetwork-HileTespit-windows-amd64.exe
+d018390b6bf3702c60ddeef085f0e05b671171f169434340cd5b644e2047a214  DiyojenNetwork-HileTespit-linux-amd64
