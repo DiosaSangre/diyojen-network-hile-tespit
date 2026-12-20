@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diyojen Network Hile Tespit — Minecraft 1.21.11 AAC Tarayıcı</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-wrap">
+          <img src="logo.png" alt="Diyojen Network Logo" class="logo-img">
+        </div>
+        <div>
+          <div class="brand-title">Diyojen Network Hile Tespit <span class="ver" id="appVersion">v1.0.0</span></div>
+          <div class="brand-sub">Minecraft 1.21.11 (Fabric / Forge / NeoForge) — Salt-Okunur 3 Fazlı AAC Kontrol Sistemi</div>
+        </div>
+      </div>
+      <nav class="tabs">
+        <button class="tab active" data-tab="scan">⚡ Tek Tık Tarama</button>
+        <button class="tab" data-tab="extractor">🧬 Hile JAR'ı Tanıt</button>
+        <button class="tab" data-tab="policy">⚙️ Sunucu Politikası</button>
+      </nav>
+    </header>
+
+    <!-- TAB 1: ONE-CLICK SCAN -->
+    <main id="tab-scan" class="tab-panel active">
+      <section class="hero-card">
+        <div class="hero-left">
+          <div class="hero-eyebrow">🛡️ DİYOJEN NETWORK AAC — OTOMATİK KONTROL MOTORU</div>
+          <h1>Tek Tuşla 3 Fazlı Hile Tespiti</h1>
+          <p>Everything, Process Hacker ve BrowsingHistoryView yerine tek ekranda: tüm launcher dizinlerindeki JAR'ları <strong>sadece tanımlı hile imzaları ve sizin eklediğiniz özel hile yapılarıyla</strong> (isim değişse bile paket/Mixin/SHA-256 yapısından) tarar — normal modlarda sıfır yanlış alarm üretir.</p>
+          <div class="options-row">
+            <label class="pill"><input type="checkbox" id="optPhase2" checked> Faz 2: Aktif JVM / DLL / Log</label>
+            <label class="pill"><input type="checkbox" id="optPhase3" checked> Faz 3: Prefetch / BAM / Çöp Kutusu</label>
+            <label class="pill"><input type="checkbox" id="optBrowser" checked> Tarayıcı .jar &amp; Hile Geçmişi</label>
+            <label class="pill pill-warn"><input type="checkbox" id="optFullDisk"> Tüm Disk Taraması (Derin)</label>
+          </div>
+          <div class="extra-row">
+            <input type="text" id="extraDir" placeholder="Opsiyonel: Ek klasör veya JAR yolu (boş bırakılırsa tüm launcher'lar otomatik keşfedilir)">
+          </div>
+        </div>
+        <div class="hero-right">
+          <img src="logo.png" alt="Diyojen Network" class="hero-emblem">
+          <button id="btnStartScan" class="btn-primary">
+            <span class="btn-icon">▶</span>
+            <span>Taramayı Başlat</span>
+          </button>
+          <div class="rule-counter" id="ruleCounter">Kurallar yükleniyor...</div>
+        </div>
+      </section>
+
+      <!-- LIVE PROGRESS -->
+      <section id="progressBox" class="progress-card hidden">
+        <div class="progress-head">
+          <span class="phase-badge" id="progPhase">FAZ 1</span>
+          <span id="progStep">Tarama başlatılıyor...</span>
+          <strong id="progPct">0%</strong>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progFill" style="width:0%"></div>
+        </div>
+      </section>
+
+      <!-- RESULTS -->
+      <section id="resultsArea" class="hidden">
+        <div id="verdictBanner" class="verdict-banner clean">
+          <div>
+            <div class="verdict-title" id="verdictTitle">TEMİZ</div>
+            <div class="verdict-meta" id="verdictMeta"></div>
+          </div>
+          <div class="verdict-actions">
+            <div class="score-circle" id="verdictScore">0</div>
+            <a class="btn-sec" href="/api/report/html" target="_blank">📄 HTML Rapor</a>
+            <a class="btn-sec" href="/api/report/json" target="_blank">{ } JSON</a>
+            <button class="btn-sec" id="btnDiscordModal">💬 Discord'a Gönder</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card red"><div class="stat-label">Kesin Hile / XRay</div><div class="stat-val" id="stCheats">0</div></div>
+          <div class="stat-card orange"><div class="stat-label">Şüpheli JAR</div><div class="stat-val" id="stSuspicious">0</div></div>
+          <div class="stat-card yellow"><div class="stat-label">Süreç / Sistem / Tarayıcı İzi</div><div class="stat-val" id="stArtifacts">0</div></div>
+          <div class="stat-card blue"><div class="stat-label">Toplam Taranan JAR</div><div class="stat-val" id="stTotal">0</div></div>
+        </div>
+
+        <div class="subtabs">
+          <button class="subtab active" data-sub="flagged">🚨 Şüpheli &amp; Hile Bulguları</button>
+          <button class="subtab" data-sub="alljars">📦 Tüm Taranan JAR'lar</button>
+          <button class="subtab" data-sub="phase2">🧠 Faz 2: JVM / DLL / Log</button>
+          <button class="subtab" data-sub="phase3">🕵️ Faz 3: Sistem İzleri &amp; Tarayıcı</button>
+        </div>
+
+        <div id="sub-flagged" class="sub-panel active"></div>
+        <div id="sub-alljars" class="sub-panel">
+          <div class="filter-bar">
+            <input type="text" id="jarSearchInput" placeholder="Dosya adı, Mod ID, Loader veya SHA-256 ara...">
+            <select id="jarVerdictFilter">
+              <option value="all">Tüm Durumlar</option>
+              <option value="cheat">Kesin Hile</option>
+              <option value="suspicious">Şüpheli</option>
+              <option value="policy">Politika Uyarısı</option>
+              <option value="clean">Temiz / Doğrulanmış</option>
+            </select>
+          </div>
+          <div id="allJarsContainer"></div>
+        </div>
+        <div id="sub-phase2" class="sub-panel"></div>
+        <div id="sub-phase3" class="sub-panel"></div>
+      </section>
+    </main>
+
+    <!-- TAB 2: DRAG & DROP RULE EXTRACTOR -->
+    <main id="tab-extractor" class="tab-panel">
+      <section class="card">
+        <h2>🧬 Yeni Hile JAR'ı Tanıt (Statik İmza Çıkarıcı)</h2>
+        <p class="muted">Elinizdeki yeni veya özel (private) bir hile <code>.jar</code> dosyasını aşağıya sürükleyin. Dosya <strong>kesinlikle çalıştırılmaz</strong>; SHA-256 hash'i, Java paket yolu, Mod ID ve Mixin imzaları otomatik çıkarılıp Diyojen Network kural veritabanına kaydedilir.</p>
+        <div id="dropZone" class="drop-zone">
+          <input type="file" id="jarFileInput" accept=".jar,.zip" hidden>
+          <div class="drop-icon">📥</div>
+          <div class="drop-title">Hile JAR dosyasını buraya sürükleyin veya tıklayıp seçin</div>
+          <div class="drop-sub">İsmi değiştirilmiş olsa bile yapısal paket &amp; Mixin imzası otomatik çıkarılır</div>
+        </div>
+
+        <div id="extractResult" class="extract-box hidden">
+          <h3>Çıkarılan Yapısal İmza Önizlemesi</h3>
+          <div id="extractWarnings" class="warn-list"></div>
+          <div class="form-grid">
+            <div><label>Kural ID</label><input id="exID" type="text"></div>
+            <div><label>Hile Adı</label><input id="exName" type="text"></div>
+            <div><label>Loader</label><input id="exLoader" type="text" readonly></div>
+            <div><label>Risk Skoru (1-100)</label><input id="exScore" type="number" min="1" max="100" value="100"></div>
+          </div>
+          <div class="form-full"><label>Açıklama</label><input id="exDesc" type="text"></div>
+          <div class="form-full"><label>SHA-256 Hash</label><input id="exSHA" type="text" readonly></div>
+          <div class="form-full"><label>Mod ID'ler (virgülle ayırın)</label><input id="exModIDs" type="text"></div>
+          <div class="form-full"><label>Java Paket İmzaları (virgülle ayırın)</label><input id="exPkgs" type="text"></div>
+          <div class="form-full"><label>Mixin Dosyaları (virgülle ayırın)</label><input id="exMixins" type="text"></div>
+          <div class="form-full"><label>Bytecode String İmzaları (virgülle ayırın)</label><input id="exStrings" type="text"></div>
+          <div class="actions-end">
+            <button id="btnSaveRule" class="btn-primary">💾 Sisteme Hile Olarak Kaydet</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>📚 Kayıtlı Hile Kuralları Veritabanı</h2>
+        <div id="rulesList">Yükleniyor...</div>
+      </section>
+    </main>
+
+    <!-- TAB 3: SERVER POLICY -->
+    <main id="tab-policy" class="tab-panel">
+      <section class="card">
+        <h2>⚙️ Sunucu Politikası &amp; Yanlış Alarm Ayarları</h2>
+        <p class="muted">Bazı yardımcı modlar sunucudan sunucuya serbest veya yasaklı olabilir. Aşağıdan sunucunuzun kuralına göre <strong>Yasak (Kırmızı)</strong>, <strong>Uyarı (Sarı)</strong> veya <strong>Serbest (Yeşil)</strong> olarak belirleyin.</p>
+        <div class="policy-grid">
+          <div class="policy-item">
+            <div><strong>Freecam</strong><div class="muted">Kamerayı oyuncudan ayırma modu</div></div>
+            <select id="pol-freecam"><option value="ban">Yasak (Kırmızı)</option><option value="warn">Uyarı (Sarı)</option><option value="allow">Serbest (Yeşil)</option></select>
+          </div>
+          <div class="policy-item">
+            <div><strong>Crystal Optimizer (Marlow / Walksy)</strong><div class="muted">End Crystal kırma gecikmesi kaldırıcı</div></div>
+            <select id="pol-crystal_optimizer"><option value="ban">Yasak (Kırmızı)</option><option value="warn">Uyarı (Sarı)</option><option value="allow">Serbest (Yeşil)</option></select>
+          </div>
+          <div class="policy-item">
+            <div><strong>SeedCrackerX</strong><div class="muted">Dünya tohumu (seed) çözücü</div></div>
+            <select id="pol-seedcracker"><option value="ban">Yasak (Kırmızı)</option><option value="warn">Uyarı (Sarı)</option><option value="allow">Serbest (Yeşil)</option></select>
+          </div>
+          <div class="policy-item">
+            <div><strong>Litematica Printer / EasyPlace</strong><div class="muted">Şematik otomatik blok yerleştirme</div></div>
+            <select id="pol-litematica_printer"><option value="ban">Yasak (Kırmızı)</option><option value="warn">Uyarı (Sarı)</option><option value="allow">Serbest (Yeşil)</option></select>
+          </div>
+          <div class="policy-item">
+            <div><strong>Health Indicator / ToroHealth</strong><div class="muted">Oyuncu can/zırh göstergesi</div></div>
+            <select id="pol-health_indicator"><option value="ban">Yasak (Kırmızı)</option><option value="warn">Uyarı (Sarı)</option><option value="allow">Serbest (Yeşil)</option></select>
+          </div>
+          <div class="policy-item">
+            <div><strong>Minimap (Xaero / JourneyMap)</strong><div class="muted">Harita ve varlık radarı</div></div>
+            <select id="pol-minimap"><option value="ban">Yasak (Kırmızı)</option><option value="warn">Uyarı (Sarı)</option><option value="allow">Serbest (Yeşil)</option></select>
+          </div>
+          <div class="policy-item">
+            <div><strong>Çevrimiçi Modrinth Hash Doğrulaması</strong><div class="muted">Bilinmeyen JAR'ların SHA-1 hash'ini api.modrinth.com ile doğrular (yanlış alarmı sıfırlar)</div></div>
+            <label class="pill"><input type="checkbox" id="pol-online_modrinth"> Aktif</label>
+          </div>
+        </div>
+        <div class="actions-end">
+          <button id="btnSavePolicy" class="btn-primary">✅ Politikayı Kaydet</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Diyojen Network Hile Tespit — Açık Kaynaklı &amp; Salt-Okunur AAC Kontrol Aracı (Hiçbir dosyayı silmez veya değiştirmez)</span>
+    </footer>
+  </div>
+
+  <!-- DISCORD MODAL -->
+  <div id="discordModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>💬 Raporu Discord Webhook'a Gönder</h3>
+      <div class="form-full"><label>Oyuncu Adı (Opsiyonel)</label><input id="dcPlayer" type="text" placeholder="Örn: Steve123"></div>
+      <div class="form-full"><label>Discord Webhook URL</label><input id="dcWebhook" type="text" placeholder="https://discord.com/api/webhooks/..."></div>
+      <div class="actions-end">
+        <button class="btn-sec" id="btnCloseDiscord">İptal</button>
+        <button class="btn-primary" id="btnSendDiscord">Gönder</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>

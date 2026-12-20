@@ -1,0 +1,40 @@
+name: Build & Release Diyojen Network Hile Tespit
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+
+      - name: Run Unit & Bytecode Verification Tests
+        run: go test -v ./...
+
+      - name: Build Reproducible Binaries (Zero CGO, with Windows Icon)
+        run: |
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/DiyojenNetwork-HileTespit-windows-amd64.exe ./cmd/jarsentinel
+          CGO_ENABLED=0 GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/DiyojenNetwork-HileTespit-linux-amd64 ./cmd/jarsentinel
+          CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/DiyojenNetwork-HileTespit-macos-arm64 ./cmd/jarsentinel
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
